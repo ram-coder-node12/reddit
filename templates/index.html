@@ -1,0 +1,149 @@
+{% extends "layout.html" %}
+{% block content %}
+<section class="glass-card filter-panel">
+    <form class="filter-row" method="POST" action="/">
+        <div class="field-group">
+            <label for="username">Reddit username</label>
+            <input id="username" name="username" placeholder="e.g. u/yourname or yourname" value="{{ analytics.username if analytics else '' }}" autofocus />
+        </div>
+        <div class="field-group">
+            <label for="keyword">Keyword</label>
+            <input id="keyword" name="keyword" placeholder="e.g. runable" value="{{ analytics.keyword if analytics else '' }}" />
+        </div>
+        <div class="field-group select-group">
+            <label for="days_back">Days back</label>
+            <select id="days_back" name="days_back">
+                {% for option in [1,2,3,5,7] %}
+                    <option value="{{ option }}" {% if analytics and analytics.days_back == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field-group select-group">
+            <label for="max_comments">Max comments</label>
+            <select id="max_comments" name="max_comments">
+                {% for option in [100,200,300,400] %}
+                    <option value="{{ option }}" {% if analytics and analytics.max_comments == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="primary-button form-submit" type="submit">Refresh</button>
+    </form>
+</section>
+
+{% if analytics %}
+<section class="glass-card control-panel">
+    <div class="panel-row">
+        <div class="control-block">
+            <label>Score filter</label>
+            <select id="score_filter" onchange="handleScoreFilter();">
+                <option value="all">All scores</option>
+                <option value="positive">Positive only</option>
+                <option value="negative">Negative only</option>
+            </select>
+        </div>
+        <div class="control-block">
+            <label>Sort by score</label>
+            <select id="sort_order" onchange="handleSortOrder();">
+                <option value="desc">Decreasing (high → low)</option>
+                <option value="asc">Increasing (low → high)</option>
+            </select>
+        </div>
+    </div>
+</section>
+<section class="status-pill-row">
+    <span>Viewing last {{ analytics.days_back }} days</span>
+    <span>Up to {{ analytics.max_comments }} latest comments</span>
+    <span>Keyword: <strong>{{ analytics.keyword or 'None' }}</strong></span>
+    <span>Table: {{ comments|length }} of {{ analytics.total_comments }} in window · score high → low</span>
+</section>
+<section class="stats-grid stats-grid-wide">
+    <div class="stat-card">
+        <span>Total comments</span>
+        <strong>{{ analytics.total_comments }}</strong>
+        <p>Within last {{ analytics.days_back }} days</p>
+    </div>
+    <div class="stat-card">
+        <span>Total upvotes</span>
+        <strong>{{ analytics.total_upvotes }}</strong>
+        <p>All comments in window</p>
+    </div>
+    <div class="stat-card">
+        <span>Comments with keyword</span>
+        <strong>{{ analytics.keyword_count }}</strong>
+        <p>Contain "{{ analytics.keyword }}"</p>
+    </div>
+    <div class="stat-card">
+        <span>Upvotes on keyword comments</span>
+        <strong>{{ analytics.keyword_score }}</strong>
+        <p>Only comments with keyword</p>
+    </div>
+</section>
+
+<section class="glass-card comments-panel">
+    <div class="comments-table-wrap">
+        <table class="comments-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Subreddit</th>
+                    <th>Created (UTC)</th>
+                    <th>Score</th>
+                    <th>Link</th>
+                    <th>Comment</th>
+                </tr>
+            </thead>
+            <tbody id="comments-body">
+                {% for comment in comments %}
+                <tr data-score="{{ comment.score }}" class="{% if comment.hit %}hit-row{% endif %}">
+                    <td>{{ comment.id }}</td>
+                    <td>
+                        {{ comment.subreddit }}
+                        {% if comment.hit %}
+                            <span class="tag-hit">HIT</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ comment.created_utc | int | datetimeformat }}</td>
+                    <td>{{ comment.score }}</td>
+                    <td><a href="{{ comment.permalink }}" target="_blank">Open</a></td>
+                    <td>{{ comment.body | truncate(140) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+<script>
+function filterComments(filterType) {
+    const rows = document.querySelectorAll('#comments-body tr');
+    rows.forEach(row => {
+        const score = parseInt(row.dataset.score, 10);
+        if (filterType === 'positive') {
+            row.style.display = score >= 0 ? '' : 'none';
+        } else if (filterType === 'negative') {
+            row.style.display = score < 0 ? '' : 'none';
+        } else {
+            row.style.display = '';
+        }
+    });
+}
+
+function handleScoreFilter() {
+    const filter = document.getElementById('score_filter').value;
+    filterComments(filter);
+}
+
+function handleSortOrder() {
+    const order = document.getElementById('sort_order').value;
+    const tbody = document.getElementById('comments-body');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    rows.sort((a, b) => {
+        const aScore = Number(a.dataset.score);
+        const bScore = Number(b.dataset.score);
+        return order === 'asc' ? aScore - bScore : bScore - aScore;
+    });
+    rows.forEach(row => tbody.appendChild(row));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Runable Reddit Intelligence</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark">R</div>
+                <div>
+                    <p class="brand-title">Runable</p>
+                    <p class="brand-subtitle">Reddit Intelligence & AI Persona</p>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <a href="/">Analytics</a>
+            </nav>
+        </header>
+
+        <main class="content-shell">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-grid">
+                        {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="footer-bar">
+            <p>Designed for Runable. Built with Flask and Reddit JSON analytics.</p>
+        </footer>
+    </div>
+</body>
+</html>
